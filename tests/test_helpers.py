@@ -183,6 +183,17 @@ def test_process_html_fragments_callback_visits_nodes_in_order() -> None:
     assert actual == expected
 
 
+def test_extent_func_supports_multi_line_text() -> None:
+    text_oneline = "Line 1\\nAlso line 1"
+    text_multiline = "Line 1\nLine 2"
+
+    w1, h1 = helpers.extent_func(text_oneline)
+    wm, hm = helpers.extent_func(text_multiline)
+
+    assert wm < w1 / 1.1
+    assert hm > h1 * 1.1
+
+
 if sys.platform.startswith("win"):
     import msvcrt
 

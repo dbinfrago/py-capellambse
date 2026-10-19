@@ -337,9 +337,14 @@ def extent_func(
     height
         The calculated height of the text (px).
     """
-    width = height = 0
     font = load_font(fonttype, size)
-    (width, height), _ = font.font.getsize(text)  # type: ignore[call-arg] # broken type stubs
+    lines = text.splitlines() or [""]
+    boxes = [font.getbbox(line) for line in lines]
+    line_height = max(bottom - top for _, top, _, bottom in boxes)
+
+    width = max(right - left for left, _, right, _ in boxes)
+    height = line_height * len(lines)
+
     return (
         width * LABEL_WIDTH_PADDING_FACTOR,
         height * LABEL_HEIGHT_PADDING_FACTOR,
