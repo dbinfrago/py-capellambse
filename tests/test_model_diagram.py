@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import functools
-import typing as t
 
 from lxml import etree
 
@@ -54,31 +53,27 @@ def test_convert_format_converts_diagram_object_to_svg() -> None:
     assert bg.get("fill") == "#fff"
 
 
-class FailingDiagram(capellambse.model.diagram.AbstractDiagram):
-    def __init__(self, model: capellambse.MelodyModel) -> None:
-        self.uuid = "00000000-0000-0000-0000-000000000001"  # type: ignore[misc]
-        self.name = "Failing diagram"  # type: ignore[misc]
-        self.target = model.la  # type: ignore[misc]
-        super().__init__(model)
-
-    def _create_diagram(
-        self, params: dict[str, t.Any]
-    ) -> capellambse.diagram.Diagram:
-        del params
-        raise RuntimeError("Render failure\nspanning\nmultiple lines")
-
-
-def test_as_format_falls_back_to_an_error_image_if_rendering_fails(
-    model: capellambse.MelodyModel,
-) -> None:
-    diagram = FailingDiagram(model)
-    diagram.invalidate_cache()
-
-    svg = diagram.as_svg
+def test_render_error_supports_multi_line_error_details() -> None:
+    svg = capellambse.model.diagram.render_error(
+        "Render failure\nspanning\nmultiple lines", "svg"
+    )
 
     tree = etree.fromstring(svg)
     text = "".join(tree.itertext())
 
     assert tree.tag == SVG("svg")
     assert "Render failure" in text
+    assert __file__ not in text
+
+
+def test_render_error_shows_the_traceback_of_an_exception() -> None:
+    try:
+        raise RuntimeError("boom")
+    except RuntimeError as err:
+        svg = capellambse.model.diagram.render_error(err, "svg")
+
+    tree = etree.fromstring(svg)
+    text = "".join(tree.itertext())
+
+    assert "RuntimeError: boom" in text
     assert __file__ in text
