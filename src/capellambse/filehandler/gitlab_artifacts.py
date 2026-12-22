@@ -50,6 +50,22 @@ class GitlabArtifactsFiles(abc.FileHandler):
 
     __ https://docs.gitlab.com/ee/ci/variables/predefined_variables.html
 
+    Server responses are cached persistently in the user cache directory
+    (see ``capellambse.dirs``).
+
+    .. note:
+
+       Caching currently uses ``diskcache`` with its pickle serializer,
+       which requires the cache directory to be protected in order to
+       prevent code execution by malicious actors. The directory will be
+       created with secure permission, but be aware that write access
+       can still leak to other processes or users in certain setups, for
+       example through container volume mounts or multi-tenant shared
+       caches.
+
+       For more information, see the `relevant upstream issue
+       <https://github.com/grantjenks/python-diskcache/issues/357#issuecomment-4970390291>`__.
+
     Parameters
     ----------
     path
