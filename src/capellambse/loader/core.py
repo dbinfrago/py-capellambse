@@ -65,7 +65,7 @@ VALID_EXTS = VISUAL_EXTS | SEMANTIC_EXTS | {".afm"}
 IDTYPES = frozenset({"id", "uid", "xmi:id"})
 IDTYPES_RESOLVED = frozenset(helpers.resolve_namespace(t) for t in IDTYPES)
 IDTYPES_PER_FILETYPE: t.Final[dict[str, frozenset]] = {
-    ".afm": frozenset(),
+    ".afm": frozenset({"id"}),
     ".aird": frozenset({"uid", helpers.resolve_namespace("xmi:id")}),
     ".airdfragment": frozenset({"uid", helpers.resolve_namespace("xmi:id")}),
     ".capella": frozenset({"id"}),
@@ -827,9 +827,13 @@ class MelodyLoader:
             cleanup_after_failure()
             raise
 
-        if self[new_uuid] is None:
+        try:
+            self[new_uuid]
+        except KeyError:
             cleanup_after_failure()
-            raise RuntimeError("New UUID was requested but never used")
+            raise RuntimeError(
+                "New UUID was requested but never used"
+            ) from None
 
     def xpath(
         self,

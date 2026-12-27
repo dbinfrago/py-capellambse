@@ -760,3 +760,35 @@ def test_unembed_images_writes_data_uris_without_path_to_random_filename() -> (
     assert actual == expected
     written = hdl.all_files()
     assert written[pathlib.PurePosixPath(filename)] == DUMMY_PNG
+
+
+def test_activate_viewpoint_adds_a_reference_to_the_afm():
+    model = capellambse.MelodyModel(Models.test7_0)
+    loader = model._loader
+
+    loader.activate_viewpoint("org.example.viewpoint", "1.2.3")
+
+    viewpoints = dict(loader.referenced_viewpoints())
+    assert viewpoints["org.example.viewpoint"] == "1.2.3"
+
+
+def test_afm_elements_can_be_found_by_their_id():
+    model = capellambse.MelodyModel(Models.test7_0)
+    (afm,) = (f for p, f in model._loader.trees.items() if p.suffix == ".afm")
+    vpref = next(afm.root.iter("viewpointReferences"))
+
+    assert model._loader[vpref.attrib["id"]] is vpref
+
+
+def test_requesting_a_uuid_without_using_it_is_an_error():
+    model = capellambse.MelodyModel(Models.test7_0)
+    loader = model._loader
+
+    with (
+        pytest.raises(RuntimeError, match="never used"),
+        loader.new_uuid(model.project._element) as uuid,
+    ):
+        pass
+
+    with pytest.raises(KeyError):
+        loader[uuid]
